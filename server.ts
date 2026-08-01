@@ -126,6 +126,14 @@ async function withTimeout<T>(promiseLike: Promise<T> | any, ms: number, fallbac
   const timeoutPromise = new Promise<T>((resolve) => {
     timer = setTimeout(() => resolve(fallback), ms);
   });
+
+  // Attach a dummy catch handler to the original promise to prevent unhandled rejection crashes
+  if (promiseLike && typeof promiseLike.catch === 'function') {
+    promiseLike.catch((err: any) => {
+      console.warn('[withTimeout background rejection handled]:', err?.message || err);
+    });
+  }
+
   try {
     const result = await Promise.race([Promise.resolve(promiseLike), timeoutPromise]);
     clearTimeout(timer!);
