@@ -634,6 +634,28 @@ app.get('/api/health', (req: Request, res: Response) => {
   res.json({ status: 'ok', service: 'KM PALACE Smart Booking Server', time: new Date() });
 });
 
+app.get('/api/debug', async (req: Request, res: Response) => {
+  try {
+    const supabaseUrlUsed = SUPABASE_URL;
+    const { data, error } = await supabase.from('bookings').select('*').limit(1);
+    res.json({
+      status: 'debug_info',
+      supabase_url_configured: process.env.SUPABASE_URL || null,
+      vite_supabase_url_configured: process.env.VITE_SUPABASE_URL || null,
+      supabase_url_used: supabaseUrlUsed,
+      connection_success: !error,
+      error_details: error ? error : null,
+      data_fetched: data ? data.length : null
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      status: 'error',
+      message: err?.message || String(err),
+      stack: err?.stack || null
+    });
+  }
+});
+
 app.all('/api/test-email', async (req: Request, res: Response) => {
   const data = await loadDataWithSupabase();
   const latestRealBooking = data.bookings[0];
